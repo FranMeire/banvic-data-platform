@@ -223,7 +223,7 @@
       "default": "banvic_admin"
     },
     "postgres_password": {
-      "default": "BanVicSecure2026!",
+      "type": "string",
       "sensitive": true
     }
   }
