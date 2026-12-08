@@ -1,0 +1,45 @@
+version: 1
+default_environment: dev
+project_id: banvic-elt-pipeline
+environments:
+- name: dev
+plugins:
+  extractors:
+  - name: tap-csv
+    variant: meltanolabs
+    config:
+      files:
+      - entity: agencias
+        path: /tmp/banvic_extracted/agencias.csv
+        keys: [cod_agencia]
+        delimiter: ","
+      - entity: clientes
+        path: /tmp/banvic_extracted/clientes.csv
+        keys: [cod_cliente]
+        delimiter: ","
+      - entity: colaborador_agencia
+        path: /tmp/banvic_extracted/colaborador_agencia.csv
+        keys: [cod_colaborador, cod_agencia]
+        delimiter: ","
+      - entity: colaboradores
+        path: /tmp/banvic_extracted/colaboradores.csv
+        keys: [cod_colaborador]
+        delimiter: ","
+      - entity: contas
+        path: /tmp/banvic_extracted/contas.csv
+        keys: [num_conta]
+        delimiter: ","
+      - entity: propostas_credito
+        path: /tmp/banvic_extracted/propostas_credito.csv
+        keys: [cod_proposta]
+        delimiter: ","
+      - entity: transacoes
+        path: /tmp/banvic_extracted/transacoes.csv
+        keys: [cod_transacao]
+        delimiter: ","
+  loaders:
+  - name: target-postgres
+    variant: meltanolabs
+    config:
+      default_target_schema: raw_banvic
+      add_record_metadata: true
