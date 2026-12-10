@@ -8,38 +8,52 @@ POC de engenharia de dados desenvolvida para a **Certificação Data Engineer e 
 
 ```mermaid
 flowchart LR
-    subgraph ORIGEM["1. ORIGEM DE DADOS (On-Premise Simulado)"]
+    subgraph ORIGEM["1. ORIGEM DE DADOS"]
         ZIP[("banvic_data.zip\n(7 Tabelas CSV)")]
-        VOL["Host Volume Mount\n/data/input -> /opt/airflow/data"]
+        VOL["Host Volume\n/data/input"]
         ZIP --- VOL
     end
 
-    subgraph INFRA["2. INFRAESTRUTURA COMO CÓDIGO"]
-        TF["Terraform (IaC)\nNamespace: banvic-platform"]
-        DK["Docker Image Customizada\nbanvic-airflow:1.0\n(Airflow 2.9 + Meltano Venv)"]
+    subgraph INFRA["2. INFRAESTRUTURA (IaC)"]
+        TF["Terraform\nbanvic-platform"]
+        DK["Docker Image\nbanvic-airflow:1.0"]
         TF --> DK
     end
 
-    subgraph K8S["3. CLUSTER KUBERNETES LOCAL (Kind - banvic-cluster)"]
-        SEC["Kubernetes Secrets\nbanvic-postgres-secret\n(Credenciais Isoladas)"]
-        
+    subgraph K8S["3. KUBERNETES LOCAL (Kind - banvic-cluster)"]
+        SEC["K8s Secrets\nCredenciais Seguras"]
+
         subgraph AF["Apache Airflow 2.9 (Porta 8080)"]
-            DAG["DAG: banvic_elt_ingestion\nSchedule: @daily | Retries: 3"]
-            T1["1. FileSensor\n(wait_for_banvic_zip)"] --> T2["2. PythonOperator\n(unzip_banvic_data)"]
-            T2 --> T3["3. BashOperator\n(Meltano: tap-csv -> target-postgres)"]
-            T3 --> T4["4. PythonOperator\n(validate_postgres_tables)"]
+            DAG["DAG: banvic_elt_ingestion (@daily | Retries: 3)"]
+            T1["1. FileSensor"] --> T2["2. Unzip"] --> T3["3. Meltano ELT"] --> T4["4. Validação"]
         end
 
-        PG[("PostgreSQL 15\nDatabase: banvic_dw\nSchema: raw_banvic\nPorta: 5432")]
+        PG[("PostgreSQL 15\nbanvic_dw.raw_banvic\nPorta: 5432")]
 
-        SEC -.->|"env_from"| AF
-        SEC -.->|"env_from"| PG
-        T3 ==>|"Carga Idempotente (PKs)"| PG
-        T4 -.->|"Auditoria COUNT(*)"| PG
+        SEC -.-> AF
+        SEC -.-> PG
+        T3 ==>|"Idempotente"| PG
+        T4 -.->|"COUNT(*)"| PG
     end
 
-    ORIGEM ==>|"Leitura via Volume"| T1
-    INFRA ==>|"Provisiona & Deploy"| K8S
+    ORIGEM ==> T1
+    INFRA ==> K8S
+
+    style ORIGEM fill:#292524,stroke:#f59e0b,stroke-width:2px,color:#fbbf24
+    style INFRA fill:#1e1b4b,stroke:#818cf8,stroke-width:2px,color:#c7d2fe
+    style K8S fill:#0f172a,stroke:#38bdf8,stroke-width:2px,color:#7dd3fc
+    style AF fill:#172554,stroke:#60a5fa,stroke-width:2px,color:#93c5fd
+    style ZIP fill:#78350f,stroke:#f59e0b,color:#fef3c7
+    style VOL fill:#451a03,stroke:#d97706,color:#fde68a
+    style TF fill:#312e81,stroke:#818cf8,color:#e0e7ff
+    style DK fill:#1e3a8a,stroke:#3b82f6,color:#dbeafe
+    style SEC fill:#7f1d1d,stroke:#f87171,color:#fee2e2
+    style DAG fill:#1d4ed8,stroke:#93c5fd,color:#ffffff
+    style T1 fill:#065f46,stroke:#34d399,color:#ecfdf5
+    style T2 fill:#065f46,stroke:#34d399,color:#ecfdf5
+    style T3 fill:#065f46,stroke:#34d399,color:#ecfdf5
+    style T4 fill:#065f46,stroke:#34d399,color:#ecfdf5
+    style PG fill:#14532d,stroke:#4ade80,stroke-width:2px,color:#dcfce7
 ```
 
 ---
