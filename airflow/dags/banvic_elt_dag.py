@@ -65,7 +65,7 @@ with DAG(
         )
         ingest_task = BashOperator(
             task_id=f"ingest_{tbl}",
-            bash_command=f"cd /opt/airflow/meltano && /opt/airflow/meltano_venv/bin/meltano select tap-csv {tbl} '*' && /opt/airflow/meltano_venv/bin/meltano run tap-csv target-postgres",
+            bash_command=f"cd /opt/airflow/meltano && /opt/airflow/meltano_venv/bin/TAP_CSV__SELECT='["{tbl}.*"]' /opt/airflow/meltano_venv/bin/meltano run tap-csv target-postgres",
         )
         validate_task = PythonOperator(
             task_id=f"validate_{tbl}",
