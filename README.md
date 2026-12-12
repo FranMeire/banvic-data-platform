@@ -8,30 +8,52 @@ POC de engenharia de dados desenvolvida para a **Certificação Data Engineer e 
 
 ```mermaid
 flowchart LR
-    subgraph SRC["1. ORIGEM"]
-        Z[("banvic_data.zip\n7 CSVs")] --- V["Volume\n/data/input"]
+    subgraph ORIGEM["1. ORIGEM DE DADOS"]
+        ZIP[("banvic_data.zip\n(7 Tabelas CSV)")]
+        VOL["Host Volume\n/data/input"]
+        ZIP --- VOL
     end
-    subgraph IAC["2. INFRA (IaC)"]
-        T["Terraform\nK8s"] --> D["Docker\nAirflow + Meltano"]
+
+    subgraph INFRA["2. INFRAESTRUTURA (IaC)"]
+        TF["Terraform\nbanvic-platform"]
+        DK["Docker Image\nbanvic-airflow:1.0"]
+        TF --> DK
     end
-    subgraph KUBE["3. KUBERNETES (Kind)"]
-        S["Secrets\nCredenciais"]
-        subgraph AIR["Airflow 2.9 (23 Tasks)"]
-            E["extract_banvic_zip"] --> F["7x FileSensor"] --> M["7x Meltano ELT"] --> Q["7x Validação"] --> R["summarize_ingestion"]
+
+    subgraph K8S["3. KUBERNETES LOCAL (Kind - banvic-cluster)"]
+        SEC["K8s Secrets\nCredenciais Seguras"]
+
+        subgraph AF["Apache Airflow 2.9 (Porta 8080)"]
+            DAG["DAG: banvic_elt_ingestion (@daily | Retries: 3)"]
+            T1["1. FileSensor"] --> T2["2. Unzip"] --> T3["3. Meltano ELT"] --> T4["4. Validação"]
         end
-        P[("Postgres 15\nraw_banvic")]
-        S -.-> AIR
-        S -.-> P
-        M ==>|"PKs"| P
-        Q -.->|"CSV=PG"| P
+
+        PG[("PostgreSQL 15\nbanvic_dw.raw_banvic\nPorta: 5432")]
+
+        SEC -.-> AF
+        SEC -.-> PG
+        T3 ==>|"Idempotente"| PG
+        T4 -.->|"COUNT(*)"| PG
     end
-    SRC ==> E
-    IAC ==> KUBE
-    style SRC fill:#292524,stroke:#f59e0b,color:#fbbf24
-    style IAC fill:#1e1b4b,stroke:#818cf8,color:#c7d2fe
-    style KUBE fill:#0f172a,stroke:#38bdf8,color:#7dd3fc
-    style AIR fill:#172554,stroke:#60a5fa,color:#93c5fd
-    style P fill:#14532d,stroke:#4ade80,color:#dcfce7
+
+    ORIGEM ==> T1
+    INFRA ==> K8S
+
+    style ORIGEM fill:#292524,stroke:#f59e0b,stroke-width:2px,color:#fbbf24
+    style INFRA fill:#1e1b4b,stroke:#818cf8,stroke-width:2px,color:#c7d2fe
+    style K8S fill:#0f172a,stroke:#38bdf8,stroke-width:2px,color:#7dd3fc
+    style AF fill:#172554,stroke:#60a5fa,stroke-width:2px,color:#93c5fd
+    style ZIP fill:#78350f,stroke:#f59e0b,color:#fef3c7
+    style VOL fill:#451a03,stroke:#d97706,color:#fde68a
+    style TF fill:#312e81,stroke:#818cf8,color:#e0e7ff
+    style DK fill:#1e3a8a,stroke:#3b82f6,color:#dbeafe
+    style SEC fill:#7f1d1d,stroke:#f87171,color:#fee2e2
+    style DAG fill:#1d4ed8,stroke:#93c5fd,color:#ffffff
+    style T1 fill:#065f46,stroke:#34d399,color:#ecfdf5
+    style T2 fill:#065f46,stroke:#34d399,color:#ecfdf5
+    style T3 fill:#065f46,stroke:#34d399,color:#ecfdf5
+    style T4 fill:#065f46,stroke:#34d399,color:#ecfdf5
+    style PG fill:#14532d,stroke:#4ade80,stroke-width:2px,color:#dcfce7
 ```
 
 ---
