@@ -59,7 +59,7 @@ flowchart LR
 ---
 
 ## Princípios Arquiteturais da POC
-* **Infraestrutura como Código (IaC):** Todo o ambiente (namespace, secrets, deployments e services) é declarado via Terraform (`terraform/main.tf.json`), garantindo reprodutibilidade total.
+* **Infraestrutura como Código (IaC):** Todo o ambiente (namespace, secrets, deployments e services) é declarado via Terraform (`terraform/main.tf`), garantindo reprodutibilidade total.
 * **Isolamento de Dependências:** O Meltano executa dentro de um ambiente virtual Python dedicado (`/opt/airflow/meltano_venv`) dentro da imagem Docker, evitando conflitos de bibliotecas com o Apache Airflow.
 * **Segurança e Zero Credenciais Expostas:** Senhas do PostgreSQL são gerenciadas via `terraform.tfvars` (ignorado no `.gitignore`) e injetadas nos containers via `Kubernetes Secrets`.
 * **Idempotência e Resiliência:** O `target-postgres` utiliza as chaves primárias de cada entidade (`cod_agencia`, `cod_cliente`, `num_conta`, `cod_proposta`, `cod_transacao`, etc.) para evitar duplicação em reexecuções, combinado com `retries=3` no Airflow.
